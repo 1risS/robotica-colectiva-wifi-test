@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Cadáver Exquisito - ESP32-C3</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        margin: 20px;
+        background-color: #f0f0f0;
+      }
+      h1 {
+        color: #333;
+      }
+      #message {
+        font-size: 24px;
+        color: #0066cc;
+        border: 2px solid #0066cc;
+        padding: 10px;
+        margin-top: 20px;
+        display: inline-block;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Cadáver Exquisito - ESP32-C3</h1>
+    <p>Mensaje recibido: <span id="message">Esperando mensaje...</span></p>
+    <p>
+      Respuesta del sitio:
+      <span id="respuestaSitio">Esperando respuesta...</span>
+    </p>
+    <button id="enviarESP">Enviar respuesta a ESP32</button>
+    <script>
+      let respuestasPagina = {
+        mensaje1: 'Respuesta del sitio 1',
+        mensaje2: 'Respuesta del sitio 2',
+        mensaje3: 'Respuesta del sitio 3'
+      }
+      let ultimoMensajeESP = null
+      let respuestaAleatoria = ''
+      let mensajeParaESP = ''
+
+      document
+        .getElementById('enviarESP')
+        .addEventListener('click', async () => {
+          try {
+            const response = await fetch('http://localhost:8000/send_message', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ mensaje: mensajeParaESP })
+            })
+            if (response.ok) {
+              alert('Mensaje enviado a la ESP32 correctamente')
+            } else {
+              alert('Error al enviar el mensaje a la ESP32')
+            }
+          } catch (error) {
+            alert('Error de red al enviar el mensaje a la ESP32')
+          }
+        })
+      async function updateMessage() {
+        try {
+          const response = await fetch('http://localhost:8000/get_message')
+          const data = await response.json()
+          // Suponiendo que data tiene la forma { message: 'mensaje1' }
+          document.getElementById('message').innerText =
+            data.message || 'Mensaje no recibido'
+          // Selecciona un mensaje aleatorio del objeto respuestasPagina
+          // Selecciona una nueva respuesta aleatoria solo si el mensaje recibido cambió
+          if (data.message !== ultimoMensajeESP) {
+            const keys = Object.keys(respuestasPagina)
+            const randomKey = keys[Math.floor(Math.random() * keys.length)]
+            respuestaAleatoria = respuestasPagina[randomKey]
+            ultimoMensajeESP = data.message
+          }
+          mensajeParaESP = `${data.message} + ${respuestaAleatoria}`
+          document.getElementById('respuestaSitio').innerText = mensajeParaESP
+        } catch (error) {
+          console.error('Error:', error)
+          document.getElementById('message').innerText =
+            'Error al obtener el mensaje'
+        }
+      }
+      setInterval(updateMessage, 1000) // Actualiza cada segundo
+      updateMessage()
+    </script>
+  </body>
+</html>
